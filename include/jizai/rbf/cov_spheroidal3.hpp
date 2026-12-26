@@ -25,6 +25,7 @@ class CovSpheroidal3Generic final : public CovarianceFunctionBase<Dim> {
   using Vector = Base::Vector;
 
   static constexpr double kRho0 = 0.18657871684006438;
+  static constexpr double kRho0Squared = kRho0 * kRho0;
   static constexpr double kA = 2.009875543958482;
   static constexpr double kB = 0.8734640537108553;
   static constexpr double kC = 7.181510581693163;
@@ -44,68 +45,70 @@ class CovSpheroidal3Generic final : public CovarianceFunctionBase<Dim> {
   double evaluate_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto r2 = diff.squaredNorm();
+    auto range2 = range * range;
+    auto rho2 = r2 / range2;
 
-    auto lin = [=]() -> double { return psill * (1.0 - kA * rho); };
-    auto imq = [=]() -> double { return psill * kB / sqrt_pow<3>(1.0 + kC * rho * rho); };
+    auto lin = [=]() -> double { return psill * (1.0 - kA * std::sqrt(r2) / range); };
+    auto imq = [=]() -> double { return psill * kB / sqrt_pow<3>(1.0 + kC * rho2); };
 
     if constexpr (Kind == SpheroidalKind::kDirectPart) {
-      return rho < kRho0 ? lin() - imq() : 0.0;
+      return rho2 < kRho0Squared ? lin() - imq() : 0.0;
     }
     if constexpr (Kind == SpheroidalKind::kFastPart) {
       return imq();
     }
-    return rho < kRho0 ? lin() : imq();
+    return rho2 < kRho0Squared ? lin() : imq();
   }
 
   Vector evaluate_gradient_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto r2 = diff.squaredNorm();
+    auto range2 = range * range;
+    auto rho2 = r2 / range2;
 
     auto lin = [=, &diff]() -> Vector {
-      auto coeff = -psill * kA / (r * range);
+      auto coeff = -psill * kA / (std::sqrt(r2) * range);
       return coeff * diff;
     };
     auto imq = [=, &diff]() -> Vector {
-      auto coeff = -psill * kD / (sqrt_pow<5>(1.0 + kC * rho * rho) * range * range);
+      auto coeff = -psill * kD / (sqrt_pow<5>(1.0 + kC * rho2) * range2);
       return coeff * diff;
     };
 
     if constexpr (Kind == SpheroidalKind::kDirectPart) {
-      return rho < kRho0 ? Vector{lin() - imq()} : Vector::Zero();
+      return rho2 < kRho0Squared ? Vector{lin() - imq()} : Vector::Zero();
     }
     if constexpr (Kind == SpheroidalKind::kFastPart) {
       return imq();
     }
-    return rho < kRho0 ? lin() : imq();
+    return rho2 < kRho0Squared ? lin() : imq();
   }
 
   Mat evaluate_hessian_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto r2 = diff.squaredNorm();
+    auto range2 = range * range;
+    auto rho2 = r2 / range2;
 
     auto lin = [=, &diff]() -> Mat {
-      auto coeff = -psill * kA / (r * range);
-      return coeff * (Mat::Identity() - 1.0 / (r * r) * diff.transpose() * diff);
+      auto coeff = -psill * kA / (std::sqrt(r2) * range);
+      return coeff * (Mat::Identity() - 1.0 / r2 * diff.transpose() * diff);
     };
     auto imq = [=, &diff]() -> Mat {
-      auto coeff = -psill * kD / (sqrt_pow<5>(1.0 + kC * rho * rho) * range * range);
-      return coeff *
-             (Mat::Identity() - 5.0 / (r * r + kE * range * range) * diff.transpose() * diff);
+      auto coeff = -psill * kD / (sqrt_pow<5>(1.0 + kC * rho2) * range2);
+      return coeff * (Mat::Identity() - 5.0 / (r2 + kE * range2) * diff.transpose() * diff);
     };
 
     if constexpr (Kind == SpheroidalKind::kDirectPart) {
-      return rho < kRho0 ? Mat{lin() - imq()} : Mat::Zero();
+      return rho2 < kRho0Squared ? Mat{lin() - imq()} : Mat::Zero();
     }
     if constexpr (Kind == SpheroidalKind::kFastPart) {
       return imq();
     }
-    return rho < kRho0 ? lin() : imq();
+    return rho2 < kRho0Squared ? lin() : imq();
   }
 
   std::string short_name() const override { return kShortName; }

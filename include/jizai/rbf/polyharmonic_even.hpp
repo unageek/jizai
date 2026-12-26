@@ -34,26 +34,24 @@ class PolyharmonicEven : public RbfBase<Dim> {
     auto scale = parameters().at(0);
     auto c = parameters().at(1);
     auto rho2 = diff.squaredNorm() + c * c;
-    auto rho = std::sqrt(rho2);
 
-    if (rho == 0.0) {
+    if (rho2 == 0.0) {
       return 0.0;
     }
 
-    return kSign * scale * pow<K>(rho) * std::log(rho);
+    return (0.5 * kSign) * scale * pow<K / 2>(rho2) * std::log(rho2);
   }
 
   Vector evaluate_gradient_isotropic(const Vector& diff) const override {
     auto scale = parameters().at(0);
     auto c = parameters().at(1);
     auto rho2 = diff.squaredNorm() + c * c;
-    auto rho = std::sqrt(rho2);
 
-    if (rho == 0.0) {
+    if (rho2 == 0.0) {
       return Vector::Zero();
     }
 
-    auto coeff = kSign * scale * pow<K - 2>(rho) * (1.0 + K * std::log(rho));
+    auto coeff = kSign * scale * pow<K / 2 - 1>(rho2) * (1.0 + (0.5 * K) * std::log(rho2));
     return coeff * diff;
   }
 
@@ -61,15 +59,15 @@ class PolyharmonicEven : public RbfBase<Dim> {
     auto scale = parameters().at(0);
     auto c = parameters().at(1);
     auto rho2 = diff.squaredNorm() + c * c;
-    auto rho = std::sqrt(rho2);
 
-    if (rho == 0.0) {
+    if (rho2 == 0.0) {
       return Mat::Zero();
     }
 
-    auto coeff = kSign * scale * pow<K - 2>(rho) * (1.0 + K * std::log(rho));
-    return coeff * (Mat::Identity() +
-                    (K - 2.0 + K / (1.0 + K * std::log(rho))) / rho2 * diff.transpose() * diff);
+    auto log_term = 1.0 + (0.5 * K) * std::log(rho2);
+    auto coeff = kSign * scale * pow<K / 2 - 1>(rho2) * log_term;
+    return coeff *
+           (Mat::Identity() + (K - 2.0 + K / log_term) / rho2 * diff.transpose() * diff);
   }
 
   Index num_parameters() const override { return 2; }
