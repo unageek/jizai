@@ -33,30 +33,30 @@ class CovGaussian final : public CovarianceFunctionBase<Dim> {
   double evaluate_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto range2 = range * range;
+    auto rho2 = diff.squaredNorm() / range2;
 
-    return psill * std::exp(-3.0 * rho * rho);
+    return psill * std::exp(-3.0 * rho2);
   }
 
   Vector evaluate_gradient_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto range2 = range * range;
+    auto rho2 = diff.squaredNorm() / range2;
 
-    auto coeff = -6.0 * psill * std::exp(-3.0 * rho * rho) / (range * range);
+    auto coeff = -6.0 * psill * std::exp(-3.0 * rho2) / range2;
     return coeff * diff;
   }
 
   Mat evaluate_hessian_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto range2 = range * range;
+    auto rho2 = diff.squaredNorm() / range2;
 
-    auto coeff = -6.0 * psill * std::exp(-3.0 * rho * rho) / (range * range);
-    return coeff * (Mat::Identity() - 6.0 / (range * range) * diff.transpose() * diff);
+    auto coeff = -6.0 * psill * std::exp(-3.0 * rho2) / range2;
+    return coeff * (Mat::Identity() - 6.0 / range2 * diff.transpose() * diff);
   }
 
   std::string short_name() const override { return kShortName; }

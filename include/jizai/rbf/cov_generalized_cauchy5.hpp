@@ -35,31 +35,31 @@ class CovGeneralizedCauchy5 final : public CovarianceFunctionBase<Dim> {
   double evaluate_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto range2 = range * range;
+    auto rho2 = diff.squaredNorm() / range2;
 
-    return psill / sqrt_pow<5>(1.0 + kA * rho * rho);
+    return psill / sqrt_pow<5>(1.0 + kA * rho2);
   }
 
   Vector evaluate_gradient_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto range2 = range * range;
+    auto rho2 = diff.squaredNorm() / range2;
 
-    auto coeff = -kA * 5.0 * psill / (sqrt_pow<7>(1.0 + kA * rho * rho) * range * range);
+    auto coeff = -kA * 5.0 * psill / (sqrt_pow<7>(1.0 + kA * rho2) * range2);
     return coeff * diff;
   }
 
   Mat evaluate_hessian_isotropic(const Vector& diff) const override {
     auto psill = parameters().at(0);
     auto range = parameters().at(1);
-    auto r = diff.norm();
-    auto rho = r / range;
+    auto r2 = diff.squaredNorm();
+    auto range2 = range * range;
+    auto rho2 = r2 / range2;
 
-    auto coeff = -kA * 5.0 * psill / (sqrt_pow<7>(1.0 + kA * rho * rho) * range * range);
-    return coeff *
-           (Mat::Identity() - kA * 7.0 / (kA * r * r + range * range) * diff.transpose() * diff);
+    auto coeff = -kA * 5.0 * psill / (sqrt_pow<7>(1.0 + kA * rho2) * range2);
+    return coeff * (Mat::Identity() - kA * 7.0 / (kA * r2 + range2) * diff.transpose() * diff);
   }
 
   std::string short_name() const override { return kShortName; }
